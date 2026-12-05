@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    // TypeScript only type-checks; Wrangler (esbuild) bundles the code.
+    "noEmit": true,
+    "strict": true,
+    "target": "es2024",
+    "lib": ["es2024"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "types": ["./worker-configuration.d.ts", "node"]
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts", "vitest.config.ts", "worker-configuration.d.ts"]
+}
