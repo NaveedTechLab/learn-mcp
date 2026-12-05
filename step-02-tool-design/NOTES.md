@@ -47,7 +47,7 @@ Checked on the live server afterwards: the Multan Grocers note with the same id 
 
 ## Practice questions
 
-<!-- Write your answers on one line before opening the answers, for example: Practice: 1 ?, 2 ?, ... -->
+Practice: 1 B, 2 A, 3 C, 4 D, 5 A, 6 B, 7 D, 8 A, 9 C, 10 D
 
 ## Reflection
 
