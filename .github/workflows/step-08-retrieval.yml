@@ -47,6 +47,10 @@ jobs:
           cache: npm
           cache-dependency-path: step-08-semantic-search-pgvector/package-lock.json
       - run: npm ci
+      # `wrangler types` reads secret NAMES from .dev.vars, which is git-ignored.
+      # The example file holds placeholders only, never a real secret.
+      - name: Placeholder .dev.vars for the types
+        run: cp .dev.vars.example .dev.vars
       - name: Typecheck
         run: npm run typecheck
       - name: Retrieval question set (test embedder, fails on a drop)
