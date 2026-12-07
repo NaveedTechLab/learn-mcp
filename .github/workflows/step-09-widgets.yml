@@ -1,0 +1,61 @@
+# CI for step 09: the MCP Apps widgets, step 08's retrieval question set and
+# the full test suite. `npm run typecheck` and `npm test` build the widgets
+# first (scripts/build-widgets.ts), so a widget that fails to build or
+# type-check fails the run. The tests check every screen tool's ui:// link,
+# that each page is self-contained, and the cross-tenant suite. The eval fails
+# if retrieval drops below step-09-generative-ui-mcp-apps/evals/baseline.json.
+#
+# Needs no secrets and no Cloudflare login: the tests and the eval use the
+# deterministic test embedder, and remote bindings are off in vitest.config.ts.
+name: step-09 widgets
+
+on:
+  push:
+    paths:
+      - "step-09-generative-ui-mcp-apps/**"
+      - ".github/workflows/step-09-widgets.yml"
+  pull_request:
+    paths:
+      - "step-09-generative-ui-mcp-apps/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  widgets:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: step-09-generative-ui-mcp-apps
+    services:
+      # Postgres with pgvector, where test/test-db.ts creates its throwaway databases.
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_PASSWORD: test
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-09-generative-ui-mcp-apps/package-lock.json
+      - run: npm ci
+      # `wrangler types` reads secret NAMES from .dev.vars, which is git-ignored.
+      # The example file holds placeholders only, never a real secret.
+      - name: Placeholder .dev.vars for the types
+        run: cp .dev.vars.example .dev.vars
+      - name: Typecheck (server and widgets)
+        run: npm run typecheck
+      - name: Retrieval question set (test embedder, fails on a drop)
+        run: npm run eval:retrieval:ci
+      - name: Tests (Workers runtime, real Postgres + pgvector, widgets, cross-tenant suite)
+        run: npm test

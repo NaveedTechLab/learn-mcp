@@ -1,0 +1,189 @@
+# TENANCY.md: how this server keeps companies apart
+
+Decision record for step 09 of the Stockroom sales server (`learn-mcp-step-09`).
+Stockroom serves many small distributors on a shared plan and one large
+retailer that insists on its own database and its own sign-in. One deployment
+serves them all, and no company may ever see another's data.
+
+## 1. The three isolation models
+
+| | **Pool**: shared tables + row-level security | **Bridge**: a schema per company | **Silo**: a database (or Neon project) per company |
+| --- | --- | --- | --- |
+| **Isolation** | Logical. Every row carries `org_id`; Postgres policies hide other companies' rows. One bug in a policy or a role with `BYPASSRLS` exposes everyone. | Stronger naming boundary (`acme.orders`), but same database, same roles, same connection pool; a wrong `search_path` reads another company. | Physical. A query in one database cannot see another database at all. A separate Neon project also separates compute, backups and region. |
+| **Cost** | Lowest: one database, one Hyperdrive config, one pool for everyone. | Low, but each schema adds catalog bloat and per-schema objects. | Highest: one database, one Hyperdrive config (and with a project, one compute) per company. |
+| **Migrations** | One run. | One run per schema, inside one database; easy to leave a schema behind. | One run per database; needs a script that runs them all (drift is the big risk). |
+| **Noisy neighbours** | Shared compute: one company's big import slows everyone. Needs per-company limits. | Same as pool. | Contained: a company's load hits only its own database (fully only with its own Neon project/compute). |
+| **Backups and restore** | One backup; restoring one company means restoring rows by `org_id`. | Restore one schema from a dump. | Restore one database (or Neon branch) alone, without touching others. |
+| **Compliance** | Hard to prove "our data is separate" to an auditor; data residency is the same for all. | Slightly easier to explain, same residency. | Easy to prove; a Neon project per company can live in the company's own region. |
+| **Fits** | Hundreds of small companies on a low price. | Rarely the best choice on Neon/Postgres: most of the cost of silo-per-schema, little of its isolation. | A few large or regulated customers who pay for it. |
+
+Sources: [Neon: multitenancy](https://neon.com/docs/guides/multitenancy), book lesson
+[19.7](https://agentfactory.panaversity.org/building-ai-workers/business-data-and-retrieval/three-ways-to-keep-data-apart/).
+
+## 2. Decision
+
+- **Shared tier (default):** shared tables with row-level security, in the
+  shared `neondb` database, reached through the Hyperdrive config
+  `learn-mcp-step-09` (binding `HYPERDRIVE`). A company with **no row** in the
+  `tenants` table is on this tier.
+- **Dedicated tier (enterprise):** a separate Postgres database,
+  `stockroom_enterprise`, on the same Neon branch, reached through its own
+  Hyperdrive config `learn-mcp-step-09-enterprise` (binding
+  `HYPERDRIVE_ENTERPRISE`). A row in `tenants` (`tier = 'dedicated'`,
+  `db_binding = 'HYPERDRIVE_ENTERPRISE'`) puts a company there.
+- **Row-level security stays on in the dedicated database too.** It is
+  defence in depth: the same migrations, the same forced policies, the same
+  `forTenant` with `set_config('app.tenant_id', …, true)`. A dedicated
+  database could later hold more than one company of a group, and the code
+  path stays identical, so no tool knows which tier it runs on.
+- **Why a database and not a Neon project for the bootcamp:** the free plan
+  keeps it to one project; a database per company already gives a separate
+  Hyperdrive config, separate migrations and separate restore. A real
+  enterprise contract that needs its own region, compute or backup schedule
+  would get its own Neon **project**: the router does not change, only the
+  Hyperdrive config's origin does.
+- **Bridge (schema per company):** not used. It costs nearly as much to run as
+  silo, and gives less isolation.
+
+## 3. Where the tenant context comes from
+
+`src/tenant.ts` resolves `{ orgId, userId, role, tier }` **once per request**,
+in `src/index.ts`, before any tool runs:
+
+1. The access token is verified (signature, issuer, audience = this `/mcp`,
+   expiry). `orgId` is the company claim chosen at connect time; `userId` is
+   `sub`. **Nothing from the model or the tool arguments is used.**
+2. Membership and role are read from D1 (`member` table) on every request.
+   A removed member gets 403 on the next call; a demoted admin loses admin
+   tools on the next call (book lesson 18.14 notes a token otherwise stays
+   valid until it expires).
+3. The placement (tier and database) is read from the shared database's
+   `tenants` table, **as that company** (row-level security lets it see only
+   its own row), and checked against the allow-list in
+   `src/tenant-databases.ts`. A bad row fails closed (503), it is never
+   followed.
+4. The context is passed to `registerTools` as `ctx`, together with
+   `db(work)`: a function already bound to that company's database and
+   company. Tools never get a connection string, a binding or a company id
+   to choose.
+
+A token speaks for **one** company for its whole life. There is no
+switch-company tool: `list_my_companies` lists the user's companies and tells
+them to disconnect and reconnect, choosing the other one on the sign-in page.
+
+## 4. Every place the server touches company data
+
+| Place | How it gets the company | Guard |
+| --- | --- | --- |
+| Sales tools (`describe_schema`, `answer_business_question`, `compare_designs`, `list_orders`, `get_order`, `get_sales_summary`) | `ctx.db` → `forTenant(router's connection, ctx.orgId)`, read-only | Fixed SQL with `org_id = $1`, plus forced RLS in whichever database |
+| `create_order` | same, read-write transaction | RLS `WITH CHECK`, advisory lock per company |
+| `get_company_settings` / `update_company_settings` | KV key `tenantKey(ctx, "settings")` → `org:<orgId>:settings`; Neon `company_settings` via `ctx.db` | RLS on `company_settings`; admin check for update; cache deleted after update |
+| `list_company_members`, `invite_member`, `remove_member` | Better Auth adapter, always `organizationId = ctx.orgId` | Admin role checked per call from D1 |
+| `list_my_companies` | the caller's own memberships (`userId = ctx.userId`) | Returns names and roles only, no ids |
+| Tenant placement | `tenants` row read as the company | Allow-list of bindings; connector has SELECT only |
+| Resources and prompts | none in this server (the step 3 notes resources and prompt were removed in step 5) | The cross-tenant suite checks that guessed URIs and prompt names fail |
+| Logs | `tenantLog(ctx, …)`: `org_id`, `user_id`, `request_id`, `tier` first; never rows or tool inputs | — |
+| Later steps (Durable Objects, queues, Workflows, tasks, events) | `tenantObjectName(ctx)`, `envelopeFor(ctx)`; handlers call `recheckEnvelope` before each consequential action | Unit tests in `test/tenancy/helpers.test.ts` |
+
+## 5. A company's life
+
+- **Create:** a new account gets its own company, with the user as admin
+  (step 4). New companies start on the shared tier.
+- **Make enterprise:** `npm run tenant:set-tier -- <orgId> dedicated --prod`,
+  *before* the company has sales (the script refuses to move live data; a
+  real move is a copy, verify, switch, delete project of its own).
+- **Invite:** an admin calls `invite_member`. The server sends no email, so
+  the tool returns a link to `/accept-invitation?id=…` that the admin passes on.
+- **Accept:** the invitee opens the link, signs in or signs up **with the
+  invited email address**, and accepts. Better Auth's own
+  `accept-invitation` endpoint checks the browser session: the invitation must
+  be open, not expired, and addressed to the signed-in email.
+- **Work in another company:** disconnect and reconnect, choosing the company
+  on `/choose-company`. No tool changes a token's company.
+- **Remove:** an admin calls `remove_member`. The member's next request for
+  this company is refused (403); their own other companies keep working.
+  Their open invitations to this company are cancelled.
+- **Close:** not a tool. Closing a company is an operator task: export its
+  data, delete its rows (or drop its dedicated database), delete its
+  `tenants` row and its KV keys (`org:<orgId>:*`), then delete the
+  organization in D1 (which cascades members and invitations).
+
+### Known limit: invitations and unverified email
+
+This server sends no email, so **no email address is ever verified**
+(`emailVerified` is false for every account). Accepting an invitation
+therefore proves only that the person (1) has the invitation link, which
+carries a random id only the admin and the invitee should know, and (2) is
+signed in with an account whose email matches. Someone who signs up first
+with another person's address **and** gets hold of the link could join. In
+production: turn on Better Auth email verification
+(`requireEmailVerification`, `sendVerificationEmail`), set the organization
+plugin's `requireEmailVerificationOnInvitation: true`, and send the link by
+email instead of through the chat.
+
+## 6. Per-company single sign-on (optional, not built)
+
+Not built in this step. With Better Auth's SSO plugin, a company's OIDC
+provider is registered with that company's `organizationId`; people who sign
+in through it are added to that organization as members. Unlike the step 4
+note (one provider for the whole server), this is **per company**. A person
+who belongs to two companies still chooses one at connect time: the identity
+provider decides *who* they are, never *which company* a token is for.
+
+## 7. Cross-tenant test results
+
+### Automated (`npm test`, 2026-12-07)
+
+**8 test files, 93 tests, all passing.** Run against two real Postgres
+databases (shared and dedicated) with the real migrations, connector role and
+policies. `test/tenancy/` holds the cross-tenant suite: company A on the
+shared tier, company B on the dedicated tier.
+
+| Attempt (acting as one company against the other) | Result |
+| --- | --- |
+| A and B list orders: each sees only its own marker rows | Blocked ✅ |
+| B's rows exist only in the dedicated database, A's only in the shared one (checked as the superuser) | ✅ |
+| Both databases have the same applied migrations | ✅ |
+| Guessed order id: A asks for B's `SO-8001`; B asks for `SO-1001` (which exists in its database for the demo company) | "not found", same as a missing order ✅ |
+| Guessed resource URIs (`note://org/<B>/1`, `stockroom://org/<B>/settings`) and a prompt with `org_id` | JSON-RPC error, no data ✅ |
+| Tool arguments naming B (`org_id`, `company`) on `list_orders` and `update_company_settings` | Ignored; B untouched ✅ |
+| No tool input property mentions org, user, company or tenant | ✅ |
+| KV: each company's settings under `org:<orgId>:settings`; every key starts with `org:`; no bare `settings` key | ✅ |
+| KV cache cleared on update; next read is fresh | ✅ |
+| B's settings are stored in the dedicated database, not the shared one | ✅ |
+| **WHERE clause removed** (`SELECT org_id, order_no FROM orders`) on both databases, as A and as B | RLS returns only the caller's rows, or none ✅ |
+| Connector tries to write its own `tenants` row (change its tier) | `permission denied` ✅ |
+| Choosing a company the user does not belong to at sign-in | `set-active` refused, no token issued ✅ |
+| Token with the company claim edited | 401 (signature fails) ✅ |
+| Invitation accepted by a different signed-in email | Refused ✅ |
+| Member calls `update_company_settings`, `invite_member`, `remove_member`, `list_company_members` | 403 ✅ |
+| Admin demoted in D1, then calls an admin tool | 403 on the next call ✅ |
+| Admin removes a person from another company, or themself | Refused ✅ |
+| Removed member's next call | HTTP 403 "no longer a member"; their own company still works ✅ |
+| Unit: `tenantKey`, `tenantObjectName`, `TenantEnvelope`/`recheckEnvelope`, placement allow-list | ✅ |
+
+**Does the suite catch a leak? A planted bug.** The router was changed to send
+every company to the shared database (`connectionFor(env, SHARED)`), and the
+tenancy suite was run: **2 tests failed** ("shows each company only its own
+orders", "stores B's settings in B's own (dedicated) database"). The bug was
+then removed. `test/matrix.test.ts` (from step 6) still plants three more
+bugs (a `WITH CHECK (true)` policy, a query outside `forTenant`, a query with
+no `org_id`) and catches each.
+
+### Deployed (Claude and ChatGPT, 2026-12-07)
+
+Company A "Naveed Qureshi's company" (shared) connected in Claude; company B
+"Muhammed Naveed's company" (dedicated) in ChatGPT.
+
+- Each saw only its own company name, settings and orders.
+- A changed its currency to USD; B still showed PKR.
+- B recorded `SO-0126`; A asked for `SO-0126` and got "no order SO-0126".
+- A invited B's user; B accepted on `/accept-invitation`, reconnected and
+  chose A's company. As a member of A, `update_company_settings` was refused
+  (403) and `list_my_companies` showed both companies with the right roles.
+- A removed B's user; the next call for A's company was refused.
+- **Which database each query reached**, from `wrangler tail`
+  (`tenantLog`): every request for A logged `tier: "shared"`, every request for
+  B `tier: "dedicated"`. Checked in Neon as the owner: `neondb` holds A's 125
+  orders and B's 0; `stockroom_enterprise` holds B's 126 (including `SO-0126`)
+  and A's 0.
