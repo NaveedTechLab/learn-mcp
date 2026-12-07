@@ -1,0 +1,44 @@
+{
+  "name": "learn-mcp-step-06",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "vitest run",
+    "typecheck": "wrangler types && tsc",
+    "cf-typegen": "wrangler types",
+    "auth:generate": "auth generate --config auth.cli.ts --output migrations/0001_better_auth.sql --yes",
+    "db:migrate:local": "wrangler d1 migrations apply learn-mcp-step-06-auth --local",
+    "db:migrate:remote": "wrangler d1 migrations apply learn-mcp-step-06-auth --remote",
+    "neon:migrate": "node --env-file=.env scripts/migrate.ts dev",
+    "neon:migrate:prod": "node --env-file=.env scripts/migrate.ts prod",
+    "neon:connector": "node --env-file=.env scripts/set-connector-password.ts",
+    "neon:seed-company": "node --env-file=.env scripts/seed-company.ts",
+    "test:db:start": "docker run -d --rm --name learn-mcp-step-06-pg -e POSTGRES_PASSWORD=test -p 127.0.0.1:55432:5432 postgres:17-alpine",
+    "test:db:stop": "docker stop learn-mcp-step-06-pg"
+  },
+  "dependencies": {
+    "@better-auth/cimd": "1.7.29",
+    "@better-auth/core": "1.7.29",
+    "@better-auth/mcp": "1.7.29",
+    "@better-auth/oauth-provider": "1.7.29",
+    "@modelcontextprotocol/server": "2.4.0",
+    "agents": "0.35.0",
+    "better-auth": "1.7.29",
+    "better-call": "1.4.5",
+    "jose": "6.2.19",
+    "pg": "8.23.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.10.3",
+    "@types/node": "26.6.11",
+    "@types/pg": "8.23.1",
+    "auth": "1.7.29",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2",
+    "wrangler": "4.171.0"
+  }
+}
