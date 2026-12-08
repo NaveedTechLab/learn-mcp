@@ -1,0 +1,64 @@
+# CI for step 12: background order imports with Cloudflare Queues, on top of
+# step 11's Durable Objects, step 10's skills, step 09's widgets and step 08's
+# retrieval question set. The tests run the queue consumer inside the Workers
+# runtime: an import through the real (local) queue, the same batch delivered
+# twice (no duplicate orders), the starter removed or demoted between two
+# batches (the rest refused), the dead-letter queue (rows marked failed), and
+# the cross-tenant suite (forged envelopes write nothing; a dedicated company's
+# import lands only in its own database).
+# The eval fails if retrieval drops below step-12-queues/evals/baseline.json.
+#
+# Needs no secrets and no Cloudflare login: the tests and the eval use the
+# deterministic test embedder, and remote bindings are off in vitest.config.ts.
+name: step-12 queues
+
+on:
+  push:
+    paths:
+      - "step-12-queues/**"
+      - ".github/workflows/step-12-queues.yml"
+  pull_request:
+    paths:
+      - "step-12-queues/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  queues:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: step-12-queues
+    services:
+      # Postgres with pgvector, where test/test-db.ts creates its throwaway databases.
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_PASSWORD: test
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-12-queues/package-lock.json
+      - run: npm ci
+      # `wrangler types` reads secret NAMES from .dev.vars, which is git-ignored.
+      # The example file holds placeholders only, never a real secret.
+      - name: Placeholder .dev.vars for the types
+        run: cp .dev.vars.example .dev.vars
+      - name: Typecheck (server and widgets)
+        run: npm run typecheck
+      - name: Retrieval question set (test embedder, fails on a drop)
+        run: npm run eval:retrieval:ci
+      - name: Tests (Workers runtime, queue consumer, Durable Objects, real Postgres + pgvector, cross-tenant suite)
+        run: npm test
