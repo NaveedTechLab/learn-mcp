@@ -1,6 +1,6 @@
 # Step 00: Readiness Check — Learning Notes
 
-Status: Ready to commit (all seven checks passed; commit, tag and push pending)
+Status: Done (all seven checks passed; notes committed, tagged `step-00-done` and pushed to my fork)
 
 ## Done when
 
@@ -32,7 +32,7 @@ Node.js is version 24 or later, as Step 00 requires. No Worker was deployed.
 
 | Check | Passed? | What I read |
 | --- | --- | --- |
-| 1. Git and GitHub | Partial: local fork and GitHub Desktop setup verified; diff review, commit, tag and push pending | Guided workflow explanations; book reading not confirmed |
+| 1. Git and GitHub | Passed: local fork and GitHub Desktop setup verified; notes committed, tagged `step-00-done` and pushed with GitHub Desktop (the tag is on my fork) | Guided workflow explanations; book reading not confirmed |
 | 2. Terminal | Demonstrated through learner-reported version checks and environment-variable practical, plus observed Wrangler output | Guided PowerShell explanations; book reading not confirmed |
 | 3. Reading TypeScript | Passed guided reading assessment after corrections; code not executed | Step 00 code excerpts and explanations in chat |
 | 4. HTTP, JSON and APIs | Passed based on learner-shared command output and answers | Guided HTTP and JSON explanations |
@@ -169,10 +169,7 @@ which the Step 00 README allows when projects can't reach the local folder.
 
 - Optional: add deny rules for `git commit` and `git push` in
   `.claude/settings.local.json` so the rule is enforced, not just stated.
-- Review the saved notes and explain the diff in GitHub Desktop.
-- Personally commit the notes to the fork.
-- Add `step-00-done` only when the completion requirements are satisfied.
-- Push the commit and tag to the learner's fork and verify them on GitHub.
+- Done: reviewed and committed the notes myself in GitHub Desktop, tagged `step-00-done`, and pushed the commit and tag to my fork (both visible on GitHub).
 
 ## Limits of verification
 
