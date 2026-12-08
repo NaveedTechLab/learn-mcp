@@ -1,0 +1,21 @@
+-- 010: HNSW vector indexes (book lesson 19.14).
+--
+-- Without an index, a search compares the question with EVERY passage of the
+-- company: exact, and fast while a company has tens or hundreds of passages
+-- (a few milliseconds). HNSW is a graph of near neighbours that finds close
+-- vectors without reading them all: much faster on large tables, at the cost
+-- of being APPROXIMATE (it can miss a true nearest neighbour) and of slower
+-- writes and more storage.
+--
+-- At this bootcamp's size Postgres's planner still chooses a sequential scan
+-- (EXPLAIN in NOTES.md), and it is right to: the index starts to matter at
+-- tens of thousands of passages. It is added now so the plan can be checked
+-- with EXPLAIN as the data grows, not forced.
+--
+-- vector_cosine_ops: the index serves ORDER BY embedding <=> $vector, the
+-- cosine distance the search uses. A different operator would not use it.
+-- Row-level security still applies: the index only finds candidates, and the
+-- policy (plus org_id = $1) filters them, so an index can never return
+-- another company's passage.
+CREATE INDEX policy_passages_embedding_hnsw ON policy_passages USING hnsw (embedding vector_cosine_ops);
+CREATE INDEX products_description_embedding_hnsw ON products USING hnsw (description_embedding vector_cosine_ops);
