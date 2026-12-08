@@ -1,0 +1,6 @@
+.field { display: grid; gap: 4px; margin: 8px 0; }
+.field select { width: 100%; }
+.lines { border: 1px solid var(--border); border-radius: var(--radius); margin: 8px 0; padding: 8px; display: grid; gap: 6px; }
+.lines legend { color: var(--text-soft); font-size: var(--small); padding: 0 4px; }
+.line { display: grid; grid-template-columns: 1fr 6em auto; gap: 6px; }
+.line select { min-width: 0; }

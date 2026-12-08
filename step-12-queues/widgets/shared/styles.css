@@ -1,0 +1,64 @@
+/* Host theming. Every color, font and radius reads the host's CSS variable
+   first (set by useHostStyles), with a fallback for hosts that send none.
+   light-dark() follows the color-scheme the host's theme sets, so the
+   fallbacks also switch between light and dark. */
+:root {
+  color-scheme: light dark;
+  --bg: var(--color-background-primary, light-dark(#ffffff, #1f1f1e));
+  --bg-soft: var(--color-background-secondary, light-dark(#f5f4ef, #2a2a28));
+  --text: var(--color-text-primary, light-dark(#1f1e1d, #f3f2ee));
+  --text-soft: var(--color-text-secondary, light-dark(#5e5d59, #b8b6ae));
+  --border: var(--color-border-primary, light-dark(#d9d7cf, #45443f));
+  --danger: var(--color-text-danger, light-dark(#b42318, #ff8a80));
+  --success: var(--color-text-success, light-dark(#18794e, #6fd3a0));
+  --accent: var(--color-ring-primary, light-dark(#2f6fd6, #7fb0ff));
+  --radius: var(--border-radius-md, 8px);
+  --font: var(--font-sans, system-ui, -apple-system, "Segoe UI", sans-serif);
+  --small: var(--font-text-sm-size, 13px);
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 12px;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--font-text-md-size, 14px);
+}
+
+h1 { font-size: var(--font-heading-sm-size, 16px); margin: 0 0 4px; }
+.muted { color: var(--text-soft); font-size: var(--small); }
+.error { color: var(--danger); }
+.success { color: var(--success); }
+
+.card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px;
+}
+
+.toolbar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 8px 0; }
+
+button, select, input {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 6px 10px;
+}
+button { cursor: pointer; }
+button:disabled { opacity: 0.5; cursor: default; }
+button[aria-pressed="true"], button.primary { border-color: var(--accent); outline: 1px solid var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+table { width: 100%; border-collapse: collapse; font-size: var(--small); }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+th { color: var(--text-soft); font-weight: var(--font-weight-semibold, 600); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.scroll { overflow-x: auto; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
