@@ -1,0 +1,70 @@
+# CI for step 16: security hardening, on top of step 15's events, step 14's
+# tasks, step 13's report Workflow, step 12's queues, step 11's Durable
+# Objects, step 10's skills, step 09's widgets and step 08's retrieval
+# question set. The tests run inside the Workers runtime and prove each risk
+# in step-16-security-hardening/SECURITY.md: tokens for another audience or
+# issuer, expired or forged, are refused; scopes per tool (stockroom:read,
+# stockroom:write) with 403 insufficient_scope; every destructive tool asks
+# for confirmation through elicitation with a sealed requestState, or the
+# two-call fallback, and a changed, expired, reused or cross-company
+# confirmation is refused; injected instructions in outsider text can't cause
+# a write; oversized input fails early; no secret reaches the logs or a tool
+# result; per-IP rate limits; the append-only audit log; and the cross-tenant
+# suite, including removal and demotion mid-run.
+# The eval fails if retrieval drops below step-16-security-hardening/evals/baseline.json.
+#
+# Needs no secrets and no Cloudflare login: the tests and the eval use the
+# deterministic test embedder, test-only keys set in vitest.config.ts, a fake
+# network for webhooks, and remote bindings are off.
+name: step-16 security hardening
+
+on:
+  push:
+    paths:
+      - "step-16-security-hardening/**"
+      - ".github/workflows/step-16-security-hardening.yml"
+  pull_request:
+    paths:
+      - "step-16-security-hardening/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: step-16-security-hardening
+    services:
+      # Postgres with pgvector, where test/test-db.ts creates its throwaway databases.
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_PASSWORD: test
+        ports:
+          - 55434:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-16-security-hardening/package-lock.json
+      - run: npm ci
+      # `wrangler types` reads secret NAMES from .dev.vars, which is git-ignored.
+      # The example file holds placeholders only, never a real secret.
+      - name: Placeholder .dev.vars for the types
+        run: cp .dev.vars.example .dev.vars
+      - name: Typecheck (server and widgets)
+        run: npm run typecheck
+      - name: Retrieval question set (test embedder, fails on a drop)
+        run: npm run eval:retrieval:ci
+      - name: Tests (Workers runtime, security hardening, confirmations, scopes, audit log, events, tasks, Workflow, Durable Objects, real Postgres + pgvector, cross-tenant suite)
+        run: npm test
