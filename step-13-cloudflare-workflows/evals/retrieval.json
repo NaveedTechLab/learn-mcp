@@ -1,0 +1,21 @@
+{
+  "about": "The fixed question set for search_sales_policy (book lesson 19.16). Six questions per company: five the company's policies answer, in a user's own words, and one they don't (expect abstain). A change that lowers found-in-top-three or correct abstentions fails CI. Never edit a question to make a run pass; add new questions instead.",
+  "companies": {
+    "a": { "policy_set": "standard", "about": "Company A, shared tier: discounts up to 15%, new customers 5%" },
+    "b": { "policy_set": "strict", "about": "Company B, dedicated tier: discounts up to 10%, new customers none" }
+  },
+  "questions": [
+    { "id": "a1", "company": "a", "question": "Can I give a 15% discount to a new customer?", "expect": { "document": "discounts.md", "line": 6 } },
+    { "id": "a2", "company": "a", "question": "A customer opened the box and now wants their money back. What do we do?", "expect": { "document": "returns.md", "line": 4 } },
+    { "id": "a3", "company": "a", "question": "How long until a refund shows up on the customer's card?", "expect": { "document": "returns.md", "line": 6 } },
+    { "id": "a4", "company": "a", "question": "Can a school buy now and pay later?", "expect": { "document": "credit-terms.md", "line": 4 } },
+    { "id": "a5", "company": "a", "question": "What happens to a club account that hasn't paid an invoice for three weeks?", "expect": { "document": "credit-terms.md", "line": 6 } },
+    { "id": "a6", "company": "a", "question": "How many paid holidays do our warehouse staff get each year?", "expect": "abstain" },
+    { "id": "b1", "company": "b", "question": "Can I give a 15% discount to a new customer?", "expect": { "document": "discounts.md", "line": 5 } },
+    { "id": "b2", "company": "b", "question": "Can a salesperson knock a bit off the price without asking anyone?", "expect": { "document": "discounts.md", "line": 3 } },
+    { "id": "b3", "company": "b", "question": "Does the customer get their money back in cash or by bank transfer?", "expect": { "document": "returns.md", "line": 5 } },
+    { "id": "b4", "company": "b", "question": "How many days does a customer have to pay an invoice?", "expect": { "document": "credit-terms.md", "line": 3 } },
+    { "id": "b5", "company": "b", "question": "Do we charge anything extra when a payment is late?", "expect": { "document": "credit-terms.md", "line": 7 } },
+    { "id": "b6", "company": "b", "question": "Do we deliver to Gilgit for free?", "expect": "abstain" }
+  ]
+}

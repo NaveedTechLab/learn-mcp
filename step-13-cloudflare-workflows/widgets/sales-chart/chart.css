@@ -1,0 +1,6 @@
+.bars { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.bars li { display: grid; grid-template-columns: minmax(80px, 30%) 1fr auto; gap: 8px; align-items: center; font-size: var(--small); }
+.bar-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-track { background: var(--bg-soft); border-radius: var(--radius); height: 14px; overflow: hidden; }
+.bar { display: block; height: 100%; background: var(--accent); border-radius: var(--radius); min-width: 2px; }
+.bar-value { font-variant-numeric: tabular-nums; text-align: right; min-width: 7ch; }
