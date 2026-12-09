@@ -59,8 +59,8 @@ with `new_sqlite_classes`, so the free plan's SQLite backend). It holds two thin
 | Durable Object | `UserState` (binding `USER_STATE`) | SQLite backend, migration tag `v1` |
 | D1 (auth only) | `learn-mcp-step-11-auth` | `b2cf6310-a589-40f8-b663-4c268747a859` |
 | KV | `learn-mcp-step-11-kv` | `0475ec3c1bb14a4bb7f6615581f49bc9` |
-| Hyperdrive (shared, `neondb`) | `learn-mcp-step-11` | `389082ea02ca42cbafff73c659fa9d6b`, caching off |
-| Hyperdrive (dedicated, `stockroom_enterprise`) | `learn-mcp-step-11-enterprise` | `fab3bbc67de14bba8ab98e32399f938c`, caching off |
+| Hyperdrive (shared, `neondb`) | `learn-mcp-step-11` | `2ca35a1e7c7c4927ae0aeaf8ffd3ddd1`, caching off |
+| Hyperdrive (dedicated, `stockroom_enterprise`) | `learn-mcp-step-11-enterprise` | `be6f137267d0452996cd7f26dfaf2b8f`, caching off |
 | Neon branches | `step-11` (Worker), `step-11-dev` (local) | both from `step-10` with the `neon` CLI, no expiry; migrations 001-012 on all four databases |
 
 The empty step-11 D1, KV and Hyperdrive first made on the old account were deleted before
