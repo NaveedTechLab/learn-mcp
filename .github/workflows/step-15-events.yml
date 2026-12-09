@@ -1,0 +1,69 @@
+# CI for step 15: business events (the Events extension,
+# io.modelcontextprotocol/events) on top of step 14's tasks, step 13's report
+# Workflow, step 12's queues, step 11's Durable Objects, step 10's skills,
+# step 09's widgets and step 08's retrieval question set. The tests run inside
+# the Workers runtime: order.created and sales.threshold_reached written to
+# the outbox in the order's own transaction (none for a refused order, the
+# threshold once a month), poll and push (events/stream) from a cursor,
+# webhook subscribe with a signed verification challenge, signed delivery
+# through the events queue with a duplicate ignored, the list_recent_events
+# fallback, and the cross-tenant suite (another company's events, cursor,
+# subscription or envelope never reach the caller; a subscriber removed after
+# subscribing gets nothing).
+# The eval fails if retrieval drops below step-15-events/evals/baseline.json.
+#
+# Needs no secrets and no Cloudflare login: the tests and the eval use the
+# deterministic test embedder, webhooks use a fake network, and remote
+# bindings are off in vitest.config.ts.
+name: step-15 events
+
+on:
+  push:
+    paths:
+      - "step-15-events/**"
+      - ".github/workflows/step-15-events.yml"
+  pull_request:
+    paths:
+      - "step-15-events/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  events:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: step-15-events
+    services:
+      # Postgres with pgvector, where test/test-db.ts creates its throwaway databases.
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_PASSWORD: test
+        ports:
+          - 55433:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-15-events/package-lock.json
+      - run: npm ci
+      # `wrangler types` reads secret NAMES from .dev.vars, which is git-ignored.
+      # The example file holds placeholders only, never a real secret.
+      - name: Placeholder .dev.vars for the types
+        run: cp .dev.vars.example .dev.vars
+      - name: Typecheck (server and widgets)
+        run: npm run typecheck
+      - name: Retrieval question set (test embedder, fails on a drop)
+        run: npm run eval:retrieval:ci
+      - name: Tests (Workers runtime, Events extension, outbox, events queue, EventHub, MCP tasks, report Workflow, Durable Objects, real Postgres + pgvector, cross-tenant suite)
+        run: npm test
