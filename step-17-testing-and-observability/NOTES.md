@@ -168,6 +168,13 @@ report's progress.
   Both lines have the same `trace_id`, so the log line leads to its trace. The tail had no
   email, token, password or key in it.
 
+## Screenshots
+
+`claude.png` and `chatgpt.png` show the passing CI run, the eval totals, and a real
+Cloudflare trace of a tool call from each client: `tools/call list_orders` from Claude and
+`tools/call list_recent_events` from ChatGPT. Claude Code put them together from
+screenshots of my GitHub Actions run and my Cloudflare dashboard.
+
 ## Findings
 
 - **A client's words are not proof that a tool ran.** For prompts like "average order value"
@@ -189,4 +196,10 @@ report's progress.
 
 ## Practice
 
+Practice: 1 B, 2 C, 3 B, 4 D, 5 A, 6 D, 7 C, 8 A, 9 B, 10 D
+
 ## Reflection
+
+- **What I learned:** Building a working AI tool integration is not just writing code. I learned that ChatGPT can look successful without calling the server, so audit logs confirm what really ran; that Claude may not pick the expected tool even with a good description, so realistic evals are needed; that some services are not traced automatically, so custom spans are needed for database and workflow operations; that fixed-window rate limits can make tests flaky; and that evidence must be documented honestly.
+- **What was hard and how I got past it:** Date mismatches and architecture-check false positives, which I fixed by setting the compatibility date in UTC and excluding build folders; flaky rate-limit tests and API key problems, which I fixed by making the test reliable and doing a manual verification pass when API credits were unavailable; and tool execution and observability, where I checked audit logs, restarted Docker and added custom tracing spans.
+- **What I will learn next on my own:** I will learn to design more reliable automated evaluations for AI agents and tool usage, explore advanced observability, distributed tracing and performance monitoring, and learn how to improve LLM judge accuracy and make AI tool-calling behaviour more consistent.
