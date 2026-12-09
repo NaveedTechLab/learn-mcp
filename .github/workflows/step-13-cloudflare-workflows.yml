@@ -1,0 +1,66 @@
+# CI for step 13: durable year-end sales reports with Cloudflare Workflows, on
+# top of step 12's queues, step 11's Durable Objects, step 10's skills, step
+# 09's widgets and step 08's retrieval question set. The tests run the report
+# Workflow inside the Workers runtime: start -> saved -> approved -> published
+# through the tools, a page step that fails and is retried, a step that keeps
+# failing (shown as failed with what to do next), an approval that never comes
+# (expired), the approver demoted or the starter removed before publish
+# (refused, not published), and the cross-tenant suite (forged params and
+# approval events change nothing; a dedicated company's report lands only in
+# its own database).
+# The eval fails if retrieval drops below step-13-cloudflare-workflows/evals/baseline.json.
+#
+# Needs no secrets and no Cloudflare login: the tests and the eval use the
+# deterministic test embedder, and remote bindings are off in vitest.config.ts.
+name: step-13 workflows
+
+on:
+  push:
+    paths:
+      - "step-13-cloudflare-workflows/**"
+      - ".github/workflows/step-13-cloudflare-workflows.yml"
+  pull_request:
+    paths:
+      - "step-13-cloudflare-workflows/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  workflows:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: step-13-cloudflare-workflows
+    services:
+      # Postgres with pgvector, where test/test-db.ts creates its throwaway databases.
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_PASSWORD: test
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-13-cloudflare-workflows/package-lock.json
+      - run: npm ci
+      # `wrangler types` reads secret NAMES from .dev.vars, which is git-ignored.
+      # The example file holds placeholders only, never a real secret.
+      - name: Placeholder .dev.vars for the types
+        run: cp .dev.vars.example .dev.vars
+      - name: Typecheck (server and widgets)
+        run: npm run typecheck
+      - name: Retrieval question set (test embedder, fails on a drop)
+        run: npm run eval:retrieval:ci
+      - name: Tests (Workers runtime, report Workflow, queue consumer, Durable Objects, real Postgres + pgvector, cross-tenant suite)
+        run: npm test
