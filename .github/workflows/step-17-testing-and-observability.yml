@@ -1,0 +1,78 @@
+# CI for step 17: testing, evals and observability, on top of step 16's
+# security hardening, step 15's events, step 14's tasks, step 13's report
+# Workflow, step 12's queues, step 11's Durable Objects, step 10's skills,
+# step 09's widgets and step 08's retrieval question set.
+#
+# On every push it runs:
+#   - the architecture check (step-17-testing-and-observability/ARCHITECTURE.md):
+#     fails any change that crosses a boundary, naming the rule, file and line;
+#   - the typecheck of the server, the scripts, the tests and the widgets;
+#   - the retrieval question set (fails below evals/baseline.json);
+#   - every test in the Workers runtime against a real Postgres + pgvector:
+#     unit and integration tests over MCP, the cross-tenant suite
+#     (test/tenancy), the security tests, the structured log line of every
+#     tool call (test/observability.test.ts) and the tool-choice eval set
+#     checked against tools/list (test/evals-set.test.ts).
+#
+# The model-based eval (`npm run evals`) is NOT run here: it needs a Claude
+# API key and a deployed server, and costs money per run. It runs by hand
+# before a release, and its results are committed in evals/results/.
+#
+# Needs no secrets and no Cloudflare login: the tests use the deterministic
+# test embedder, test-only keys set in vitest.config.ts, a fake network for
+# webhooks, and remote bindings are off.
+name: step-17 testing and observability
+
+on:
+  push:
+    paths:
+      - "step-17-testing-and-observability/**"
+      - ".github/workflows/step-17-testing-and-observability.yml"
+  pull_request:
+    paths:
+      - "step-17-testing-and-observability/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: step-17-testing-and-observability
+    services:
+      # Postgres with pgvector, where test/test-db.ts creates its throwaway databases.
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_PASSWORD: test
+        ports:
+          - 55435:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      # First and on its own: a crossing fails fast, before anything is installed.
+      - name: Architecture check (ARCHITECTURE.md rules A1 to A8)
+        run: bash scripts/check-architecture.sh
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-17-testing-and-observability/package-lock.json
+      - run: npm ci
+      # `wrangler types` reads secret NAMES from .dev.vars, which is git-ignored.
+      # The example file holds placeholders only, never a real secret.
+      - name: Placeholder .dev.vars for the types
+        run: cp .dev.vars.example .dev.vars
+      - name: Typecheck (server, scripts, tests and widgets)
+        run: npm run typecheck
+      - name: Retrieval question set (test embedder, fails on a drop)
+        run: npm run eval:retrieval:ci
+      - name: Tests (Workers runtime, cross-tenant suite, observability, eval set, security, events, tasks, Workflow, Durable Objects, real Postgres + pgvector)
+        run: npm test
