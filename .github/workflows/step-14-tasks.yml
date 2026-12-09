@@ -1,0 +1,67 @@
+# CI for step 14: long-running sales reports as MCP tasks (the Tasks extension,
+# io.modelcontextprotocol/tasks) on top of step 13's report Workflow, step 12's
+# queues, step 11's Durable Objects, step 10's skills, step 09's widgets and
+# step 08's retrieval question set. The tests run inside the Workers runtime:
+# a task handle at once, tasks/get until the report is the task's result, a
+# report of more than 12 months waiting in input_required until tasks/update
+# answers it (yes runs it, no cancels it), tasks/cancel terminating the
+# Workflow instance, the fallback tools for clients without tasks, and the
+# cross-tenant suite (another company's or a colleague's task id is "Task not
+# found" for get, update and cancel; a starter removed while the task waits
+# gets the task cancelled).
+# The eval fails if retrieval drops below step-14-tasks/evals/baseline.json.
+#
+# Needs no secrets and no Cloudflare login: the tests and the eval use the
+# deterministic test embedder, and remote bindings are off in vitest.config.ts.
+name: step-14 tasks
+
+on:
+  push:
+    paths:
+      - "step-14-tasks/**"
+      - ".github/workflows/step-14-tasks.yml"
+  pull_request:
+    paths:
+      - "step-14-tasks/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tasks:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: step-14-tasks
+    services:
+      # Postgres with pgvector, where test/test-db.ts creates its throwaway databases.
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_PASSWORD: test
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-14-tasks/package-lock.json
+      - run: npm ci
+      # `wrangler types` reads secret NAMES from .dev.vars, which is git-ignored.
+      # The example file holds placeholders only, never a real secret.
+      - name: Placeholder .dev.vars for the types
+        run: cp .dev.vars.example .dev.vars
+      - name: Typecheck (server and widgets)
+        run: npm run typecheck
+      - name: Retrieval question set (test embedder, fails on a drop)
+        run: npm run eval:retrieval:ci
+      - name: Tests (Workers runtime, MCP tasks, report Workflow, queue consumer, Durable Objects, real Postgres + pgvector, cross-tenant suite)
+        run: npm test
