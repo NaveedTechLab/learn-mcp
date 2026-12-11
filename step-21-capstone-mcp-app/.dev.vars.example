@@ -1,0 +1,22 @@
+# Copy this file to .dev.vars for `npm run dev`. .dev.vars is git-ignored: never commit it.
+# Everything in .dev.vars becomes a binding of the LOCAL Worker, so it holds
+# only what the Worker itself needs. Database connection strings go in .env.
+#
+# A random secret of at least 32 characters. Generate one in PowerShell with:
+#   node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+# Use a DIFFERENT value for the deployed Worker (npx wrangler secret put BETTER_AUTH_SECRET).
+BETTER_AUTH_SECRET=replace-with-a-random-secret-of-32-or-more-characters
+
+# Local address of `npm run dev`. The deployed URL is set in wrangler.jsonc ("vars").
+BETTER_AUTH_URL=http://localhost:8787
+
+# The HMAC key that seals confirmations of destructive tools (src/guard.ts).
+# Its OWN random value, at least 32 characters, never the same as BETTER_AUTH_SECRET:
+#   node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+# Use a DIFFERENT value for the deployed Worker (npx wrangler secret put CONFIRM_STATE_KEY).
+CONFIRM_STATE_KEY=replace-with-another-random-secret-of-32-or-more-characters
+
+# The billing extra: Stripe in TEST mode only. Leave these empty unless you test billing
+# locally; the deployed Worker gets its own values with `wrangler secret put`.
+STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=

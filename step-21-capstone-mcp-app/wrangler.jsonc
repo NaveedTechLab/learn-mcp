@@ -1,0 +1,112 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Stockroom Inventory, the capstone (step 21). One Worker per environment:
+  //   production  learn-mcp-step-21          (top level; npm run deploy:production)
+  //   staging     learn-mcp-step-21-staging  (env.staging; npm run deploy:staging, and CI)
+  //   dev         npm run dev on your laptop (.dev.vars, .env, Neon branch dev)
+  // Staging and production share NOTHING: own D1, KV, Hyperdrive, rate-limit
+  // namespaces, Durable Objects and Neon branch (npm run check:environments).
+  // Both live in their own Cloudflare account (set CLOUDFLARE_ACCOUNT_ID in .env
+  // and in CI), apart from the earlier steps.
+  "name": "learn-mcp-step-21",
+  "main": "src/index.ts",
+  // Today's date in UTC. No nodejs_compat flag: Node.js compatibility is on
+  // by default for compatibility dates from 2026-08-04 (pg needs it).
+  "compatibility_date": "2026-12-11",
+  // Workers Logs AND traces (OBSERVABILITY.md). Every request is kept (rate 1):
+  // the product is small. Lower the rates when it is busy, since stored logs
+  // and traces count toward Cloudflare's observability pricing.
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "head_sampling_rate": 1, "invocation_logs": true },
+    "traces": { "enabled": true, "head_sampling_rate": 1 }
+  },
+  // Not secret: the public address of this Worker. Better Auth uses it as the
+  // OAuth issuer (<url>/api/auth) and the MCP resource (<url>/mcp).
+  // .dev.vars overrides it with http://localhost:8787 for `npm run dev`.
+  //
+  // The Worker's secrets (never here, never in git; SECURITY.md says how to rotate them):
+  //   npx wrangler secret put BETTER_AUTH_SECRET     (sessions, OAuth, JWT keys)
+  //   npx wrangler secret put CONFIRM_STATE_KEY      (seals confirmations)
+  //   npx wrangler secret put STRIPE_SECRET_KEY      (billing extra: Stripe TEST key, sk_test_...)
+  //   npx wrangler secret put STRIPE_WEBHOOK_SECRET  (billing extra: the webhook's whsec_...)
+  // Add --env staging for the staging Worker. There is NO DATABASE_URL secret:
+  // the Worker reaches Neon only through Hyperdrive and holds no connection string.
+  "vars": {
+    "BETTER_AUTH_URL": "https://learn-mcp-step-21.qureshinaveed21.workers.dev",
+    // "on" shows upgrade links and the upgrade_plan tool. "off" is the setting
+    // for a ChatGPT directory listing (no plans or checkout links); the limits still apply.
+    "BILLING_UPSELL": "on"
+  },
+  // D1 holds auth data ONLY (users, sessions, OAuth clients, companies and
+  // members). Business data lives in Neon Postgres.
+  "d1_databases": [
+    {
+      "binding": "AUTH_DB",
+      "database_name": "learn-mcp-step-21-auth",
+      "database_id": "b6e63fd2-cd57-4637-8fe7-4cdccf12d828",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Workers KV: the per-company settings cache. Every key is built with
+  // tenantKey() (src/tenant.ts), so it always starts org:<orgId>:.
+  "kv_namespaces": [{ "binding": "KV", "id": "c2156cb3dfcf4cb3aab8f88ff284fdce" }],
+  // Durable Objects, defined in THIS Worker (exported from src/index.ts):
+  //   UserState     one per person, org:<orgId>:user:<userId>: the purchase-order
+  //                 draft and the exact per-person write limit (the extra from step 11)
+  //   CompanyUsage  one per company, org:<orgId>: monthly usage units (the billing extra)
+  "durable_objects": {
+    "bindings": [
+      { "name": "USER_STATE", "class_name": "UserState" },
+      { "name": "COMPANY_USAGE", "class_name": "CompanyUsage" }
+    ]
+  },
+  // A new class needs a migration. new_sqlite_classes = the SQLite storage
+  // backend, the default for new classes and the one the free plan allows.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["UserState", "CompanyUsage"] }],
+  // Cloudflare's rate limiting binding (step 16). Approximate, per location;
+  // the exact per-person write limit stays in UserState.
+  //   MCP_LIMITER   every /mcp request, keyed org:<orgId>:user:<userId>
+  //   AUTH_LIMITER  sign-in, sign-up and client registration, keyed by IP
+  "ratelimits": [
+    { "name": "MCP_LIMITER", "namespace_id": "2101", "simple": { "limit": 240, "period": 60 } },
+    { "name": "AUTH_LIMITER", "namespace_id": "2102", "simple": { "limit": 20, "period": 60 } }
+  ],
+  // Hyperdrive to the SHARED database (neondb on the Neon branch main), as the
+  // least-privilege role stockroom_app (no BYPASSRLS). Query caching is OFF: a
+  // cache keyed on the SQL text does not see app.tenant_id, so it could hand
+  // one company another company's rows (book lessons 19.9/19.10).
+  // Created with `npm run hyperdrive:create` (reads .env, prints no secret).
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "991a90c1969a40118f02f57f566ed1a4" }],
+  "env": {
+    "staging": {
+      "name": "learn-mcp-step-21-staging",
+      "vars": {
+        "BETTER_AUTH_URL": "https://learn-mcp-step-21-staging.qureshinaveed21.workers.dev",
+        "BILLING_UPSELL": "on"
+      },
+      "d1_databases": [
+        {
+          "binding": "AUTH_DB",
+          "database_name": "learn-mcp-step-21-staging-auth",
+          "database_id": "cb95e7fb-4991-4826-ad58-6da7ea83eea7",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "kv_namespaces": [{ "binding": "KV", "id": "803a5377c50a4ce0b6fc7478db824f08" }],
+      "durable_objects": {
+        "bindings": [
+          { "name": "USER_STATE", "class_name": "UserState" },
+          { "name": "COMPANY_USAGE", "class_name": "CompanyUsage" }
+        ]
+      },
+      // Own namespace ids, so staging traffic never uses production's counts.
+      "ratelimits": [
+        { "name": "MCP_LIMITER", "namespace_id": "2111", "simple": { "limit": 240, "period": 60 } },
+        { "name": "AUTH_LIMITER", "namespace_id": "2112", "simple": { "limit": 20, "period": 60 } }
+      ],
+      // Caching OFF, like production. Points at the Neon branch staging.
+      "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "71d4b9ae45e0425d850283787c77e84c" }]
+    }
+  }
+}

@@ -1,0 +1,185 @@
+# CI/CD for step 21: the capstone, Stockroom Inventory. It runs on its OWN
+# Cloudflare account (not the one that holds steps 16 to 20), so it uses its
+# own secrets, with a _STEP21 suffix, and can never deploy into the old account.
+#
+#   every push / PR      test         architecture check, "shares nothing with
+#                                     step 20 or with staging" check, typecheck,
+#                                     every test incl. the cross-tenant suite,
+#                                     the inventory life cycle, the security
+#                                     hardening tests and the billing attacks
+#   push to main         staging      deploy learn-mcp-step-21-staging, then check
+#                                     /mcp answers 401 without a token
+#   after staging        production   deploy learn-mcp-step-21 after a manual
+#                                     approval (GitHub environment "production"),
+#                                     then check /mcp answers 401 without a token
+#   after production     eval-gate    the tool-choice eval against production;
+#                                     a drop below evals/release-gate.json fails
+#                                     the run, so the release is rolled back
+#
+# Secrets (GitHub > Settings > Secrets and variables > Actions), never in git:
+#   CLOUDFLARE_API_TOKEN_STEP21, CLOUDFLARE_ACCOUNT_ID_STEP21  a token for the
+#     capstone's account with "Edit Cloudflare Workers"
+#   ANTHROPIC_API_KEY  a key for the eval workspace only; EVAL_EMAIL_STEP21,
+#     EVAL_PASSWORD_STEP21 (an account on the step-21 production server)
+# Without the Cloudflare secrets, staging and production are skipped with a
+# warning (the learner deploys by hand with npm run deploy:staging and
+# npm run deploy:production). Without ANTHROPIC_API_KEY the eval gate FAILS.
+name: step-21 capstone MCP app
+
+on:
+  push:
+    paths:
+      - "step-21-capstone-mcp-app/**"
+      - ".github/workflows/step-21-capstone-mcp-app.yml"
+  pull_request:
+    paths:
+      - "step-21-capstone-mcp-app/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One release at a time: a second push waits instead of racing the first.
+concurrency:
+  group: step-21-release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  STAGING_URL: https://learn-mcp-step-21-staging.qureshinaveed21.workers.dev
+  PRODUCTION_URL: https://learn-mcp-step-21.qureshinaveed21.workers.dev
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: step-21-capstone-mcp-app
+    services:
+      # Postgres, where test/test-db.ts creates its throwaway database.
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_PASSWORD: test
+        ports:
+          - 55439:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Architecture check (ARCHITECTURE.md rules A1 to A8)
+        run: bash scripts/check-architecture.sh
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-21-capstone-mcp-app/package-lock.json
+      - run: npm ci
+      # `wrangler types` reads secret NAMES from .dev.vars, which is git-ignored.
+      - name: Placeholder .dev.vars for the types
+        run: cp .dev.vars.example .dev.vars
+      - name: Staging and production share nothing, with each other or with step 20
+        run: npm run check:environments
+      - name: Typecheck (server, scripts, tests and widgets)
+        run: npm run typecheck
+      - name: Tests (Workers runtime, cross-tenant suite, inventory, security, billing, eval set, real Postgres)
+        run: npm run build && npx vitest run --no-file-parallelism --maxWorkers=1
+
+  staging:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: ${{ env.STAGING_URL }}/mcp
+    defaults:
+      run:
+        working-directory: step-21-capstone-mcp-app
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_STEP21 }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID_STEP21 }}
+    outputs:
+      deployed: ${{ steps.secrets.outputs.ok }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: secrets
+        name: Cloudflare secrets for the capstone's account present?
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then echo "ok=true" >> "$GITHUB_OUTPUT";
+          else echo "::warning::CLOUDFLARE_API_TOKEN_STEP21 / CLOUDFLARE_ACCOUNT_ID_STEP21 not set: staging and production are not deployed by CI."; echo "ok=false" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-node@v7
+        if: steps.secrets.outputs.ok == 'true'
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-21-capstone-mcp-app/package-lock.json
+      - if: steps.secrets.outputs.ok == 'true'
+        run: npm ci
+      - name: Deploy to staging
+        if: steps.secrets.outputs.ok == 'true'
+        run: npm run build && npx wrangler deploy --env staging --message "ci ${GITHUB_SHA::7}"
+      - name: Staging answers
+        if: steps.secrets.outputs.ok == 'true'
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" -X POST "$STAGING_URL/mcp" -H "content-type: application/json" -d '{}')
+          echo "unauthenticated /mcp -> $code"; test "$code" = "401"
+
+  production:
+    needs: staging
+    if: needs.staging.outputs.deployed == 'true'
+    runs-on: ubuntu-latest
+    # The approval: Settings > Environments > production > Required reviewers.
+    environment:
+      name: production
+      url: ${{ env.PRODUCTION_URL }}/mcp
+    defaults:
+      run:
+        working-directory: step-21-capstone-mcp-app
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN_STEP21 }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID_STEP21 }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-21-capstone-mcp-app/package-lock.json
+      - run: npm ci
+      # The version message names the commit, so `wrangler deployments list`
+      # shows which commit each production version came from (for rollbacks).
+      - name: Deploy to production
+        run: npm run build && npx wrangler deploy --env="" --message "ci ${GITHUB_SHA::7}"
+      - name: Production answers
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" -X POST "$PRODUCTION_URL/mcp" -H "content-type: application/json" -d '{}')
+          echo "unauthenticated /mcp -> $code"; test "$code" = "401"
+
+  eval-gate:
+    needs: production
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: step-21-capstone-mcp-app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: step-21-capstone-mcp-app/package-lock.json
+      - run: npm ci
+      - name: Tool-choice eval against production (fails the release below the floor)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          EVAL_SERVER_URL: ${{ env.PRODUCTION_URL }}
+          EVAL_EMAIL: ${{ secrets.EVAL_EMAIL_STEP21 }}
+          EVAL_PASSWORD: ${{ secrets.EVAL_PASSWORD_STEP21 }}
+        run: npm run evals:gate
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: eval-results
+          path: step-21-capstone-mcp-app/evals/results/

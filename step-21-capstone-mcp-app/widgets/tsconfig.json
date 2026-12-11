@@ -1,0 +1,18 @@
+{
+  // The widgets run in the browser (the host's sandboxed iframe), not in the
+  // Worker, so they get the DOM types and JSX, and none of the Worker's types.
+  "compilerOptions": {
+    "noEmit": true,
+    "strict": true,
+    "target": "es2022",
+    "lib": ["es2022", "dom", "dom.iterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "skipLibCheck": true,
+    "types": []
+  },
+  "include": ["**/*.ts", "**/*.tsx", "*.d.ts"],
+  "exclude": ["dist"]
+}
