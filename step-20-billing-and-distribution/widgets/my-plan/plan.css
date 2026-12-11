@@ -1,0 +1,11 @@
+/* Step 20: the plan screen. Host theme variables come from styles.css. */
+.plan { display: grid; gap: 12px; }
+.meter { height: 12px; border-radius: 6px; background: var(--color-background-secondary, #e5e7eb); overflow: hidden; }
+.meter-fill { height: 100%; }
+.meter-fill.ok { background: var(--color-text-success, #16a34a); }
+.meter-fill.high { background: var(--color-text-warning, #d97706); }
+.meter-fill.full { background: var(--color-text-danger, #dc2626); }
+.small { font-size: 0.85em; }
+.plans { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 4px; }
+.plans li { display: grid; grid-template-columns: 1fr 1fr 1fr; padding: 4px 6px; border-radius: 4px; }
+.plans li.current { font-weight: 600; outline: 1px solid var(--color-border-primary, #9ca3af); }

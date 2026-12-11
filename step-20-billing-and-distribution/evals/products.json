@@ -1,0 +1,11 @@
+{
+  "about": "Product search: three questions by meaning and three by product code. Used to decide whether search by WORDS earns a place beside search by meaning (hybrid search). Run: npm run eval:retrieval -- --products",
+  "questions": [
+    { "id": "p1", "question": "something to protect my legs when I play football", "expect": "Shin Guards" },
+    { "id": "p2", "question": "a mat for stretching at home", "expect": "Yoga Mat" },
+    { "id": "p3", "question": "weights for building strength", "expect": "Dumbbell Set 10kg" },
+    { "id": "p4", "question": "Do we still stock FTB-2003?", "expect": "Shin Guards" },
+    { "id": "p5", "question": "price of CRK-1004", "expect": "Wicket Keeping Pads" },
+    { "id": "p6", "question": "HKY-3003 in stock?", "expect": "Hockey Stick (Composite)" }
+  ]
+}

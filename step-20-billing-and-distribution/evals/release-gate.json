@@ -1,0 +1,4 @@
+{
+  "about": "Step 18: the production release gate (npm run evals:gate in CI). The share of eval prompts where the model chose the expected tool or an also_ok one (pass + overlap), over choice-only and connector runs together. Set from step 17's manual pass (Claude 29 of 30 pass or overlap, 97%) with room for model variance. Raise it when the set improves; never lower it to make a release pass.",
+  "min_pass_rate": 0.85
+}
