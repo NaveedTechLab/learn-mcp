@@ -135,8 +135,34 @@ Practice: 1 A, 2 D, 3 B, 4 C, 5 B, 6 D, 7 A, 8 B, 9 C, 10 C
 
 ## Reflection
 
-1. Because of Hyperdrive's 10-config limit, the enterprise config could not be created, so instead of deleting old resources I created a second Cloudflare account. I switched accounts, configured D1, KV and Hyperdrive again, and set the `naveed-tech-lab` subdomain.
+During this project, I learned that building a working system involves much more than writing code. I faced several technical challenges that required troubleshooting, patience, and careful decision-making.
 
-2. In Step 11, port 8787 was busy because the Step 10 server was still running, so I used port 8788. The first test run failed because of the workers' warm-up, but in the second run 162/162 tests passed.
+One of the biggest challenges was Cloudflare's free-plan Hyperdrive limit. My existing account had almost reached its limit, so I created a second account, `naveed-tech-lab`, instead of deleting the resources already used by earlier steps. This meant I had to recreate the D1 databases, KV namespaces, and Hyperdrive configurations. I learned how important account management and resource planning are when working with cloud infrastructure.
 
-3. In `submit_draft` there was a risk of a duplicate order being created by a network failure, so I implemented idempotency through `draft_id` in migration 012. In the ChatGPT rate-limit testing I also got the expected error on the 21st call, and I understood the mistake of reading `cleared: false` as zero successful calls.
+I also encountered local development issues. Since step 10 was already using port 8787, I had to run step 11 on port 8788. The remote AI binding also failed until I configured the new account's workers.dev subdomain. These problems taught me to check environment configuration, ports, and account-specific settings before assuming there was an issue with the application code.
+
+Testing was another important learning experience. The first test run failed with a "Worker exited unexpectedly" error, but the second run passed all 162 tests. This showed me that some failures can be caused by temporary startup or warm-up issues rather than actual code defects. I learned not to make conclusions from a single test run.
+
+One of the most valuable improvements was addressing the risk of duplicate orders. I realized that if a network failure occurred during `submit_draft`, retrying the request could create another order. I addressed this through migration 012 by adding `draft_id` and a unique constraint. This made the operation idempotent, meaning repeated requests return the existing order instead of creating duplicates. This taught me how important reliability and data consistency are in real-world applications.
+
+I also learned that working with AI tools requires careful interpretation of their responses. ChatGPT's Code Mode reached its 25-tool-call limit, and some interactions produced misleading results. For example, it interpreted `cleared: false` as a failure even though the operation had actually worked. I learned to distinguish between a tool's actual execution result and the AI's interpretation of that result.
+
+Finally, I verified the rate limit by successfully completing 20 calls and confirming that the 21st call was rejected. I also kept `chatgpt-ratelimit.png` as evidence of this behaviour.
+
+Overall, this project improved my understanding of cloud infrastructure, database migrations, API reliability, idempotency, automated testing, and debugging. Most importantly, I learned to verify results with actual evidence instead of relying only on assumptions or AI-generated explanations. These experiences made me more confident in handling unexpected technical problems and building systems that are reliable in real-world conditions.
+
+### What I Plan to Learn Next
+
+Going forward, I want to improve my skills in cloud infrastructure, backend development, and building reliable AI-powered applications. This project has shown me that knowing how to write code is not enough; I also need to understand how systems behave when something goes wrong.
+
+My next learning goals are:
+
+1. **Cloud infrastructure:** Learn to manage multiple Cloudflare accounts, resources, environment variables, and deployment configurations more efficiently.
+2. **Database management:** Improve my understanding of D1 databases, migrations, unique constraints, and data consistency.
+3. **API reliability:** Learn more about idempotency, retry mechanisms, network failures, and preventing duplicate operations.
+4. **Testing and debugging:** Develop better testing strategies, investigate intermittent failures, and understand why tests fail instead of simply rerunning them.
+5. **AI tool integration:** Learn how to work with AI tools and their limitations, including tool-call limits, rate limits, and interpreting execution results correctly.
+6. **Security and scalability:** Understand authentication, authorization, error handling, and how to prepare applications for more users and larger workloads.
+7. **Independent problem-solving:** Become more confident in reading documentation, investigating errors, and solving technical problems without depending entirely on AI assistance.
+
+**My overall goal** is to become a developer who can not only build applications but also deploy, test, maintain, secure, and troubleshoot them independently. I want to understand why something works, not just how to make it work.

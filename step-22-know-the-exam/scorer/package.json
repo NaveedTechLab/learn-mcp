@@ -1,0 +1,21 @@
+{
+  "name": "learn-mcp-step-22-scorer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Marks my practice answers (work/practice-answers.md) against the answer keys in the step READMEs and writes work/practice-scores.md.",
+  "type": "module",
+  "scripts": {
+    "score": "tsx src/cli.ts",
+    "test": "vitest run",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  }
+}

@@ -122,6 +122,6 @@ Practice: 1 B, 2 C, 3 D, 4 B, 5 C, 6 A, 7 D, 8 B, 9 C, 10 A
 
 ## Reflection
 
-1. The most difficult part was fixing the playbook frontmatter mismatch, company ID mismatch, and Neon branch limit. I learned to verify IDs carefully, check database records, and follow the correct approval process before saving changes.
-2. I learned how company-specific skills work, how to protect against prompt injection, and why admin-provided text should be treated as data rather than instructions. I also understood that Claude and ChatGPT can behave differently when using the same skills and tools.
-3. I learned the importance of skill versioning, approval checks, progressive disclosure, and automated testing. In the future, I want to learn more about secure AI agents, custom skills, prompt injection protection, and reliable multi-company workflows.
+1. **What was hard and how I got past it:** The most difficult part was fixing the playbook frontmatter mismatch, company ID mismatch, and Neon branch limit. I learned to verify IDs carefully, check database records, and follow the correct approval process before saving changes.
+2. **What I learned:** I learned how company-specific skills work, how to protect against prompt injection, and why admin-provided text should be treated as data rather than instructions. I also understood that Claude and ChatGPT can behave differently when using the same skills and tools.
+3. **What I will learn next on my own:** I learned the importance of skill versioning, approval checks, progressive disclosure, and automated testing. In the future, I want to learn more about secure AI agents, custom skills, prompt injection protection, and reliable multi-company workflows.

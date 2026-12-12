@@ -109,6 +109,6 @@ Practice: 1 A, 2 B, 3 C, 4 D, 5 A, 6 B, 7 D, 8 C, 9 B, 10 C
 
 ## Reflection
 
-1. The most difficult part was troubleshooting WSL, database connection issues, and Neon branch limits. I learned how to restart services, manage database branches carefully, and solve problems by checking errors step by step.
-2. I learned how MCP Apps widgets work, how to test them, and why security is important when displaying customer data. I also understood that different AI clients can behave differently, so testing in both Claude and ChatGPT is important.
-3. I learned to keep tool responses small, use safe rendering for customer information, and test widgets with realistic data. In the future, I want to learn more about interactive dashboards, React, MCP Apps, and cross-platform AI application testing.
+1. **What was hard and how I got past it:** The most difficult part was troubleshooting WSL, database connection issues, and Neon branch limits. I learned how to restart services, manage database branches carefully, and solve problems by checking errors step by step.
+2. **What I learned:** I learned how MCP Apps widgets work, how to test them, and why security is important when displaying customer data. I also understood that different AI clients can behave differently, so testing in both Claude and ChatGPT is important.
+3. **What I will learn next on my own:** I learned to keep tool responses small, use safe rendering for customer information, and test widgets with realistic data. In the future, I want to learn more about interactive dashboards, React, MCP Apps, and cross-platform AI application testing.

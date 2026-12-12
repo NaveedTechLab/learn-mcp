@@ -3,7 +3,7 @@
 **Live server (production):** https://learn-mcp-step-21.qureshinaveed21.workers.dev/mcp
 **Staging:** https://learn-mcp-step-21-staging.qureshinaveed21.workers.dev/mcp
 
-Project defence video: not recorded yet (to add in a later commit)
+**Project defence video:** https://youtu.be/QmOJPETXqB0
 Three-minute demo video: not recorded yet (to add in a later commit)
 
 ## What it is
@@ -139,7 +139,20 @@ The eval set (`evals/tool-choice.json`) has 30 realistic prompts from a
 manager and staff (the step asks for 25 or more), each with the expected tool,
 arguments and screen.
 
-_(automated and manual results go here)_
+**Manual pass, 13 December 2026** (one try per prompt, the tool read back from the
+server's audit log; full table in `evals/manual-pass.md`):
+
+| Client | Pass | Overlap | Fail | Pass + overlap |
+| --- | --- | --- | --- | --- |
+| claude.ai (company A) | 29 | 1 | 0 | 30 of 30 (100%) |
+| ChatGPT (company B) | 26 | 0 | 4 | 26 of 30 (87%) |
+
+Both are above the release gate of 85%. The four ChatGPT fails (e13, e17, e20, e22)
+are write prompts that name company A's products or need the draft from e20, and
+company B doesn't have them. This pass scores the tool chosen, not its arguments.
+
+**Automated run** (`npm run evals`): not run, because no working Claude API key is
+set up for this step.
 
 ## Setup for a new client
 
