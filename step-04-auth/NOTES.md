@@ -2,7 +2,7 @@
 
 **Live MCP URL:** https://learn-mcp-step-04.qureshinaveedgiaic.workers.dev/mcp
 
-**Project defence video:** _(add your link here)_
+**Project defence video:** https://youtu.be/j--UyK9A7B0
 
 ## What I built
 

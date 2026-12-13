@@ -2,6 +2,8 @@
 
 **Live MCP URL (production):** https://learn-mcp-step-18.naveed-tech-lab-1.workers.dev/mcp
 
+**Project defence video:** https://youtu.be/U7FC0205e0A
+
 Staging: https://learn-mcp-step-18-staging.naveed-tech-lab-1.workers.dev/mcp
 
 > Step 18 runs on the **third Cloudflare account** (subdomain `naveed-tech-lab-1.workers.dev`),

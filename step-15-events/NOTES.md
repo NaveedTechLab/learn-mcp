@@ -2,6 +2,8 @@
 
 **Live MCP URL:** https://learn-mcp-step-15.naveed-tech-lab.workers.dev/mcp
 
+**Project defence video:** https://youtu.be/DP9ZGp2p5_g
+
 > Like steps 11 to 14, step 15 runs on the **second Cloudflare account** (subdomain
 > `naveed-tech-lab.workers.dev`), and its business data is in the second Neon project
 > (`learn-mcp-2`).

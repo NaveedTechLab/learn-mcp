@@ -2,6 +2,8 @@
 
 **Live MCP URL:** https://learn-mcp-step-10.qureshinaveedgiaic.workers.dev/mcp
 
+**Project defence video:** https://youtu.be/hBOu-BzVZow
+
 ## What I built
 
 Two skills served from the same Worker through the Skills over MCP extension

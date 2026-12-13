@@ -2,6 +2,8 @@
 
 **Live MCP URL:** https://learn-mcp-step-08.qureshinaveedgiaic.workers.dev/mcp
 
+**Project defence video:** https://youtu.be/iftd5Rd6O5Q
+
 ## What I built
 
 - Migration 009: `CREATE EXTENSION vector`; `policy_documents` and
