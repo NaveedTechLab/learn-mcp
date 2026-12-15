@@ -171,13 +171,35 @@ which the Step 00 README allows when projects can't reach the local folder.
   `.claude/settings.local.json` so the rule is enforced, not just stated.
 - Done: reviewed and committed the notes myself in GitHub Desktop, tagged `step-00-done`, and pushed the commit and tag to my fork (both visible on GitHub).
 
+## Bootcamp skills check (2026-12-16)
+
+The bootcamp added two skills of its own after I finished step 00, so I added them and ran the
+setup prompt from instruction 2 again.
+
+- **Uploaded to my Claude account** (Customize → Skills): `work-checker-skill.zip` and
+  `practice-questions-skill.zip` from `skills/`.
+- **Self-tests**, run by Claude in a claude.ai chat: work-checker **38 of 38 passed**,
+  practice-questions **29 of 29 passed**.
+- **What that chat could use:** work-checker and practice-questions. build-mcp-server,
+  build-mcp-app and build-mcpb were not on my account there; I used them from the repo in the
+  Code tab of Claude Desktop while building steps 01 to 21.
+- **Versions in that chat** were Claude's cloud workspace, not my computer (Node v22.23.5, no
+  `cf`), so they don't count for this step. **On my computer:** Node v24.22.3 (updated from v24.11.1 on 2026-12-16).
+- **`npx cf`:** `npx cf@1.1.0 --version` prints **1.1.0** on my computer (2026-12-16). I checked
+  first that the npm package `cf` is Cloudflare's own (repository `cloudflare/cf`, published by
+  Cloudflare's Wrangler team). It runs from npx's cache, not a global install, as
+  `docs/cloudflare-cli-with-your-agent.md` asks. npm warned that `cf` wants Node 24.22 or later
+  (`^24.22.0`) while I had 24.11.1, so I updated Node to **v24.22.3**; after that
+  `npx cf@1.1.0 --version` prints 1.1.0 with no warning. My built
+  steps use Wrangler 4.171.0, because the bootcamp moved to `cf` on 8 December 2026, after they
+  were built.
+
 ## Limits of verification
 
 - No application was built, tested or deployed during these checks.
 - GitHub Desktop observations were confirmed by the learner.
 - Git could not read the user-level global ignore file due to permissions.
 - Book reading for checks 1 and 2 is not confirmed.
-- No completion claim is made for Step 00.
 
 ## Reflection
 
