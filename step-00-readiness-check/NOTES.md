@@ -178,3 +178,9 @@ which the Step 00 README allows when projects can't reach the local folder.
 - Git could not read the user-level global ignore file due to permissions.
 - Book reading for checks 1 and 2 is not confirmed.
 - No completion claim is made for Step 00.
+
+## Reflection
+
+- **What I learned:** I learned how to use Claude Desktop's Code tab to work with a local project when Claude could not access the project folder directly. I also understood the difference between `parse()` and `safeParse()`, how `customer_id` identifies the correct database record, and why leaked API keys must be revoked and replaced. I learned that `.gitignore` prevents files from being included in future Git commits but does not remove secrets from previous Git history.
+- **What was hard and how I got past it:** The biggest challenge was getting Claude to access the correct project folder. I solved this by using Claude Desktop's Code tab. I also initially selected the wrong skill, `build-mcp-app`, before correcting it to `build-mcp-server`. Another difficulty was that approval prompts were not appearing because auto mode was enabled. I turned it off and manually approved the required command. I also disabled unnecessary connectors and checked the TypeScript, SQL, and secrets-related issues until the checks passed.
+- **What I will learn next on my own:** I want to learn more about secure development practices, Git history management, API key protection, and database validation. I will also improve my understanding of MCP server development, TypeScript, and SQL. My goal is to become more independent in choosing the right tools, reviewing AI-generated code, identifying security risks, and verifying changes before running or deploying them.
