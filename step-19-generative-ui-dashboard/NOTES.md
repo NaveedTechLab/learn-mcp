@@ -29,7 +29,8 @@
 - **Design:** `DASHBOARD.md` (architecture and ten example intents).
 - **Eval set:** `evals/dashboard-intents.json` (20 prompts with expected tool, panels and
   widget); `npm run evals -- --set=dashboard` runs it through the Claude API, and the scorer
-  marks a missing panel as `wrong_args`. Results by hand: `evals/dashboard-manual-pass.md`.
+  marks a missing panel as `wrong_args`. Results by hand: `evals/dashboard-manual-pass.md`: all 20 prompts in both clients
+  (second session 2026-12-16), Claude 19 of 20 and ChatGPT 19 of 20 pass or overlap (95%).
 - **Server instructions:** one line added after the first Claude pass (see Findings).
 - **`check:environments`** now checks that step 19 shares no resource with step 18 (and
   still compares staging with production if `env.staging` is added back).
