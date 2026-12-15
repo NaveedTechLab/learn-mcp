@@ -46,7 +46,7 @@ whose tool has one.
 | d19 | Claude (A) | Which city brings us the most revenue? | `answer_business_question` (also ok: `show_sales_dashboard`) | answer_business_question | pass |
 | d20 | Claude (A) | Can I give a 15% discount to a new customer? | `search_sales_policy` | search_sales_policy | pass |
 | d03 | Claude (A) | Give me a sales overview for the last 12 months: numbers, trend and best sellers. | `show_sales_dashboard` (also ok: `get_sales_summary`) | show_sales_dashboard | pass |
-| d05 | Claude (A) | What needs my attention today? | `show_sales_dashboard` (also ok: `list_recent_events`) | none found (see below) | fail |
+| d05 | Claude (A) | What needs my attention today? | `show_sales_dashboard` (also ok: `list_recent_events`) | none (answered with no tool call) | fail |
 
 **ChatGPT, company B (dedicated, `stockroom_enterprise`)**
 
@@ -71,9 +71,10 @@ whose tool has one.
 | d01 | ChatGPT (B) | How did we do last quarter? | `show_sales_dashboard` (also ok: `get_sales_summary`) | get_sales_summary | overlap |
 | d04 | ChatGPT (B) | Who were our best customers this year, and which customers have stopped ordering? | `show_sales_dashboard` (also ok: `answer_business_question`) | answer_business_question x2 | overlap |
 
-**d05 in Claude:** the audit log has no call after d03 (02:50:50) in this session, so the
-prompt either got an answer with no tool call or was not sent. It is counted as a fail until
-checked. (A burst of 7 read calls at 02:38:31, before the session began, matches the same
+**d05 in Claude:** I sent this prompt, but the audit log has no call after d03 (02:50:50)
+in this session, so Claude answered it without calling any tool. That is a fail. I sent it again in a new chat around 03:20;
+the audit log still had no call from Claude (none in either database after 02:50:50), so the
+retry did not change the result. (A burst of 7 read calls at 02:38:31, before the session began, matches the same
 burst at 02:38 the day before, so it is not counted as d05.)
 
 **Data changed by the run:** d17 started a 2025 sales report run in each company
